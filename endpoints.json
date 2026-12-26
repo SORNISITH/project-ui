@@ -1,0 +1,4 @@
+[
+  {"method": "GET", "path": "/client", "label": "Client page", "description": "Follow a project.", "expect_status": 200, "expect_body": "<title>"},
+  {"method": "GET", "path": "/team", "label": "Team page", "description": "Dashboard of the team.", "expect_status": 200, "expect_body": "<title>"}
+]

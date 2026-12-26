@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="{{.Config.Lang}}" data-theme="{{.Config.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Config.Title}}</title>
+<link rel="stylesheet" href="{{.Base}}/web/project.css">
+<style>:root{--scale:{{.Config.Scale}}}{{.CSS}}</style>
+</head>
+<body class="{{.Mode}}">
+<div class="page">
+<header class="top"><a href="{{.Home}}">{{.Config.Title}}</a>{{if eq .Mode "team"}}<nav><a href="{{.Base}}" id="start" data-t>Dashboard</a>{{if .Config.LogoutURL}}<form method="post" action="{{.Config.LogoutURL}}"><button class="link" data-t>Sign out</button></form>{{end}}</nav>{{end}}</header>
+<p id="error" class="error" role="alert"></p>
+<main hidden>
+<p id="lost" class="warnbox" hidden data-t>This link does not work. Please ask us for a new one.</p>
+{{if eq .Mode "team"}}
+<section id="wait" hidden>
+  <div class="toolbar"><h1><span data-t>Hello</span> <span id="w_name"></span></h1></div>
+  <p class="warnbox"><span data-t>Your account has no access yet. Are you a client? Please contact our team, then we open your project for you.</span> <a href="{{.Config.Contact}}" data-t>Contact the team</a></p>
+  <section class="panel"><h2 class="ph" data-t>Work with us</h2>
+    <p id="w_sent" class="pad" role="status" hidden data-t>We have your application and will answer you. You can still change it.</p>
+    <form id="apply" class="pad form">
+      <div class="two"><label><span data-t>Name</span><input id="a_name" required maxlength="100" autocomplete="name"></label><label><span data-t>Job</span><select id="a_job"></select></label></div>
+      <label><span data-t>What you can do, for example: Go, Vue, PostgreSQL</span><input id="a_skills" required maxlength="500"></label>
+      <label><span data-t>Link to your work or GitHub</span><input id="a_link" type="url" maxlength="500" placeholder="https://"></label>
+      <label><span data-t>About you</span><textarea id="a_about" rows="5" maxlength="3000"></textarea></label>
+      <p><button class="main primary" data-t>Send application</button></p>
+    </form></section>
+</section>
+<section id="home" hidden>
+  <div class="toolbar"><h1 data-t>Dashboard</h1><button type="button" id="add" class="primary" hidden data-t>New project</button></div>
+  <div class="cards" id="h_cards"></div>
+  <section class="panel" id="h_mine"><h2 class="ph" data-t>My tasks</h2><div class="pb"><table><thead><tr><th data-t>Task</th><th data-t>Project</th><th data-t>State</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_tasks"></tbody></table></div><p class="empty" hidden data-t>No open tasks for you.</p></section>
+  <section class="panel"><h2 class="ph" data-t>Projects</h2><div class="pb"><table><thead><tr><th data-t>Project</th><th class="ph-hide" data-t>Client</th><th data-t>Stage</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_projects"></tbody></table></div><p class="empty" hidden data-t>No projects yet.</p></section>
+  <section class="panel" id="h_new" hidden><h2 class="ph" data-t>Incoming projects</h2><div class="pb"><table><thead><tr><th data-t>Project</th><th data-t>What it is about</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_incoming"></tbody></table></div><p class="empty" hidden data-t>Nothing new.</p></section>
+  <section class="panel" id="h_people" hidden><h2 class="ph" data-t>People</h2><div class="pb"><table><thead><tr><th data-t>Name</th><th data-t>Applies as</th><th data-t>Skills</th><th data-t>Role</th></tr></thead><tbody id="p_rows"></tbody></table></div></section>
+</section>
+{{end}}
+<article id="project" hidden>
+  <div class="toolbar"><h1 id="name"></h1>{{if eq .Mode "team"}}<div class="row" id="tools" hidden><button type="button" id="copy" data-t>Copy the link for the client</button><button type="button" id="renew" data-t>New link</button><button type="button" id="edit" class="primary" data-t>Change project</button></div>{{end}}</div>
+  <div class="cards" id="cards"></div>
+  <section class="panel" id="asks"><h2 class="ph"><span data-t>Approvals</span>{{if eq .Mode "team"}}<button type="button" id="ask" hidden data-t>Ask for approval</button>{{end}}</h2><div id="a_rows"></div><p class="empty" hidden data-t>Nothing to approve now.</p></section>
+  <div class="grid2">
+    <div>
+      <section class="panel"><h2 class="ph" data-t>Stages</h2><table id="stages"><tbody id="s_rows"></tbody></table></section>
+      <section class="panel"><h2 class="ph" data-t>About the project</h2><dl id="facts"></dl><p class="pad links" id="links"></p></section>
+      <section class="panel"><h2 class="ph" data-t>Who works on it</h2><div class="pb"><table><tbody id="workers"></tbody></table></div><p class="empty" hidden data-t>We are putting the team together.</p>
+        {{if eq .Mode "team"}}<form id="join" class="pad row" hidden><select id="j_user" required aria-label="Person"></select><select id="j_job" aria-label="Job"></select><button class="main" data-t>Add</button></form>{{end}}</section>
+    </div>
+    <div>
+      <section class="panel"><h2 class="ph"><span data-t>Tasks</span>{{if eq .Mode "team"}}<button type="button" id="t_add" hidden data-t>New task</button>{{end}}</h2><div class="pb"><table><thead><tr><th data-t>Task</th><th data-t>State</th><th class="num ph-hide" data-t>Due</th></tr></thead><tbody id="tasks"></tbody></table></div><p class="empty" hidden data-t>No tasks yet.</p></section>
+      <section class="panel"><h2 class="ph" data-t>Messages</h2>
+        <form id="write" class="pad form"><label><span data-t>Your message</span><textarea id="m_text" rows="3" required maxlength="5000"></textarea></label>{{if eq .Mode "team"}}<label class="check" id="m_only" hidden><input type="checkbox" id="m_internal"><span data-t>Only for the team</span></label>{{end}}<p><button class="main primary" data-t>Send</button></p></form>
+        <div id="says"></div></section>
+    </div>
+  </div>
+</article>
+</main>
+</div>
+{{if eq .Mode "team"}}
+<dialog id="d_project" aria-labelledby="d_title"><form>
+  <div class="ph"><h1 id="d_title"></h1><button type="button" class="close" data-t>Close</button></div><p class="error" role="alert"></p>
+  <div class="pad form">
+    <label><span data-t>Name</span><input name="name" required maxlength="200"></label>
+    <div class="two"><label><span data-t>Client</span><input name="client" maxlength="100"></label><label><span data-t>Email of the client</span><input name="email" type="email" maxlength="254"></label></div>
+    <label><span data-t>What it is about</span><textarea name="summary" rows="3" maxlength="2000"></textarea></label>
+    <div class="two"><label><span data-t>Stage</span><select name="stage"></select></label><label><span data-t>Due</span><input name="due" type="date"></label></div>
+    <p class="muted" data-t>The client sees these links:</p>
+    <label><span data-t>Design</span><input name="design" type="url" maxlength="500"></label>
+    <label><span data-t>Test site</span><input name="preview" type="url" maxlength="500"></label>
+    <label><span data-t>Finished site</span><input name="live" type="url" maxlength="500"></label>
+    <p class="muted" data-t>Only the team sees these:</p>
+    <label><span data-t>Code</span><input name="repo" type="url" maxlength="500"></label>
+    <label><span data-t>CI/CD</span><input name="ci" type="url" maxlength="500"></label>
+    <label><span data-t>Note</span><textarea name="note" rows="3" maxlength="5000"></textarea></label>
+    <label class="check"><input name="closed" type="checkbox"><span data-t>Closed</span></label>
+    <p><button class="main primary" data-t>Save</button></p>
+  </div></form></dialog>
+<dialog id="d_task" aria-labelledby="t_title"><form>
+  <div class="ph"><h1 id="t_title"></h1><button type="button" class="close" data-t>Close</button></div><p class="error" role="alert"></p>
+  <div class="pad form">
+    <label><span data-t>Task</span><input name="title" required maxlength="200"></label>
+    <div class="two"><label><span data-t>State</span><select name="state"></select></label><label><span data-t>Due</span><input name="due" type="date"></label></div>
+    <label><span data-t>Person</span><select name="user"></select></label>
+    <label><span data-t>Details, only for the team</span><textarea name="text" rows="6" maxlength="5000"></textarea></label>
+    <label class="check"><input name="hidden" type="checkbox"><span data-t>Hide this task from the client</span></label>
+    <p class="row"><button class="main primary" data-t>Save</button><button type="button" class="stop" id="t_delete" data-t>Delete</button></p>
+  </div></form></dialog>
+<dialog id="d_ask" aria-labelledby="k_title"><form>
+  <div class="ph"><h1 id="k_title" data-t>Ask for approval</h1><button type="button" class="close" data-t>Close</button></div><p class="error" role="alert"></p>
+  <div class="pad form">
+    <label><span data-t>What should the client approve?</span><input name="title" required maxlength="200"></label>
+    <label><span data-t>Text</span><textarea name="text" rows="4" maxlength="5000"></textarea></label>
+    <label><span data-t>Link to look at</span><input name="link" type="url" maxlength="500"></label>
+    <p><button class="main primary" data-t>Send to the client</button></p>
+  </div></form></dialog>
+{{end}}
+<script type="application/json" id="settings">{{.Settings}}</script>
+<script type="module" src="{{.Base}}/web/project.js"></script>
+</body>
+</html>
