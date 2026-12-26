@@ -9,12 +9,12 @@
 </head>
 <body class="{{.Mode}}">
 <div class="page">
-<header class="top"><a href="{{.Home}}">{{.Config.Title}}</a>{{if eq .Mode "team"}}<nav><a href="{{.Base}}" id="start" data-t>Dashboard</a>{{if .Config.LogoutURL}}<form method="post" action="{{.Config.LogoutURL}}"><button class="link" data-t>Sign out</button></form>{{end}}</nav>{{end}}</header>
+<header part="navigation" class="top"><a part="nav-logo" href="{{.Home}}">{{.Config.Title}}</a>{{if eq .Mode "team"}}<nav part="nav-links"><a href="{{.Base}}" id="start" data-t>Dashboard</a>{{if .Config.LogoutURL}}<form method="post" action="{{.Config.LogoutURL}}"><button class="link" data-t>Sign out</button></form>{{end}}</nav>{{end}}</header>
 <p id="error" class="error" role="alert"></p>
 <main hidden>
-<p id="lost" class="warnbox" hidden data-t>This link does not work. Please ask us for a new one.</p>
+<p part="message" id="lost" class="warnbox" hidden data-t>This link does not work. Please ask us for a new one.</p>
 {{if eq .Mode "team"}}
-<section id="wait" hidden>
+<section part="sign-in" id="wait" hidden>
   <div class="toolbar"><h1><span data-t>Hello</span> <span id="w_name"></span></h1></div>
   <p class="warnbox"><span data-t>Your account has no access yet. Are you a client? Please contact our team, then we open your project for you.</span> <a href="{{.Config.Contact}}" data-t>Contact the team</a></p>
   <section class="panel"><h2 class="ph" data-t>Work with us</h2>
@@ -27,7 +27,7 @@
       <p><button class="main primary" data-t>Send application</button></p>
     </form></section>
 </section>
-<section id="home" hidden>
+<section part="projects" id="home" hidden>
   <div class="toolbar"><h1 data-t>Dashboard</h1><button type="button" id="add" class="primary" hidden data-t>New project</button></div>
   <div class="cards" id="h_cards"></div>
   <section class="panel" id="h_mine"><h2 class="ph" data-t>My tasks</h2><div class="pb"><table><thead><tr><th data-t>Task</th><th data-t>Project</th><th data-t>State</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_tasks"></tbody></table></div><p class="empty" hidden data-t>No open tasks for you.</p></section>
@@ -36,7 +36,7 @@
   <section class="panel" id="h_people" hidden><h2 class="ph" data-t>People</h2><div class="pb"><table><thead><tr><th data-t>Name</th><th data-t>Applies as</th><th data-t>Skills</th><th data-t>Role</th></tr></thead><tbody id="p_rows"></tbody></table></div></section>
 </section>
 {{end}}
-<article id="project" hidden>
+<article part="project" id="project" hidden>
   <div class="toolbar"><h1 id="name"></h1>{{if eq .Mode "team"}}<div class="row" id="tools" hidden><button type="button" id="copy" data-t>Copy the link for the client</button><button type="button" id="renew" data-t>New link</button><button type="button" id="edit" class="primary" data-t>Change project</button></div>{{end}}</div>
   <div class="cards" id="cards"></div>
   <section class="panel" id="asks"><h2 class="ph"><span data-t>Approvals</span>{{if eq .Mode "team"}}<button type="button" id="ask" hidden data-t>Ask for approval</button>{{end}}</h2><div id="a_rows"></div><p class="empty" hidden data-t>Nothing to approve now.</p></section>
