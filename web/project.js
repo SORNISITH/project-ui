@@ -118,6 +118,7 @@ function draw() {
   }))
   if (team) {
     $("tools").hidden = $("ask").hidden = $("join").hidden = !boss()
+    if (boss()) $("copy").hidden = !view.project.code
     $("t_add").hidden = $("m_only").hidden = client
   }
   show("project")
@@ -237,7 +238,7 @@ function startTeam() {
     try { await navigator.clipboard.writeText(url); $("copy").textContent = t("Copied"); setTimeout(() => { $("copy").textContent = t("Copy the link for the client") }, 2000) } catch { prompt(t("Copy the link for the client"), url) }
   }
   press($("copy"), copy)
-  press($("renew"), async () => { if (confirm(t("Make a new link? The old one stops working."))) { view.project.code = (await api("POST", here() + "/code")).code; await copy() } })
+  press($("renew"), async () => { if (confirm(t("Make a new link? The old one stops working."))) { view.project.code = (await api("POST", here() + "/code")).code; $("copy").hidden = false; await copy() } })
   press($("apply"), async () => { await api("POST", "/apply", Object.fromEntries(["name", "job", "skills", "link", "about"].map((k) => [k, $("a_" + k).value]))); await home() })
   $("start").onclick = (event) => { event.preventDefault(); go("") }
   for (const b of document.querySelectorAll(".close")) b.onclick = () => b.closest("dialog").close()
