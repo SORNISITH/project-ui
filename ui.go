@@ -25,19 +25,24 @@ var pageTemplate = template.Must(template.ParseFS(web, "web/page.html"))
 
 // Config [Public]: settings of the pages.
 type Config struct {
-	Client    string            // "/client" (default), page of the client: /client#code
-	Team      string            // "/team" (default), page of the team
-	Title     string            // "Projects" (default)
-	Theme     string            // "auto" (default) | "light" | "dark"
-	Scale     float64           // 1 (default), 1.25 is bigger
-	CSS       string            // ":root{--primary:#a30}"
-	Lang      string            // "en" (default)
-	Texts     map[string]string // {"Search": "ស្វែងរក"}, English text -> your text
-	LoginURL  string            // "/login" (default), for the team
-	Contact   string            // "/contact" (default), link for people without a role
-	LogoutURL string            // "/api/logout", shows "Sign out"; "" (default) = not shown
-	Home      string            // "/" (default), link of the title
+	Client    string                    // "/client" (default), page of the client: /client#code
+	Team      string                    // "/team" (default), page of the team
+	Title     string                    // "Projects" (default)
+	Theme     string                    // "auto" (default) | "light" | "dark"
+	Scale     float64                   // 1 (default), 1.25 is bigger
+	CSS       string                    // ":root{--primary:#a30}"
+	Lang      string                    // "en" (default)
+	Texts     map[string]string         // {"Search": "ស្វែងរក"}, English text -> your text
+	LoginURL  string                    // "/login" (default), for the team
+	SignedIn  func(c *gin.Context) bool // func(c) bool { _, ok := auth.CurrentUser(c); return ok }: without a login straight to LoginURL
+	Contact   string                    // "/contact" (default), link for people without a role
+	LogoutURL string                    // "/api/logout", shows "Sign out"; "" (default) = not shown
+	Home      string                    // "/" (default), link of the title
+	Links     []Link                    // []projectui.Link{{Name: "Messages", URL: "/admin/messages"}}: other pages of your app, for managers in the left menu
 }
+
+// Link [Public]: a page of your app in the left menu.
+type Link struct{ Name, URL string }
 
 // Module [Public]: pages for clients and the team.
 type Module struct{ config Config }
@@ -88,6 +93,11 @@ func (m *Module) Mount(router gin.IRouter, api string) error {
 			return fmt.Errorf("project-ui: %w", err)
 		}
 		router.GET(path, func(g *gin.Context) {
+			if mode == "team" && c.SignedIn != nil && !c.SignedIn(g) {
+				g.Header("Cache-Control", "no-store")
+				g.Redirect(http.StatusSeeOther, c.LoginURL)
+				return
+			}
 			g.Header("Referrer-Policy", "no-referrer")
 			g.Header("X-Robots-Tag", "noindex")
 			g.Data(http.StatusOK, "text/html; charset=utf-8", page.Bytes())

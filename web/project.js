@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id)
 const t = (text) => S.texts[text] || text
 for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.textContent)
 const make = (tag, text, name) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (name) e.className = name; return e }
-const say = (message) => { const e = document.querySelector("dialog[open] .error") || $("error"); e.textContent = message ? t(message) : ""; if (message) e.scrollIntoView({ block: "center" }) }
+const say = (message) => { const e = [...document.querySelectorAll("dialog[open] .error")].at(-1) || $("error"); e.textContent = message ? t(message) : ""; if (message) e.scrollIntoView({ block: "center" }) }
 const code = () => location.hash.slice(1)
 
 async function api(method, path, body) {
@@ -32,8 +32,8 @@ const press = (e, fn) => {
   return e
 }
 
-const names = { new: "New", planning: "Planning", design: "Design", build: "Build", testing: "Testing", launch: "Launch", care: "Care", todo: "To do", doing: "In work", done: "Done", waiting: "Waiting for the client", approved: "Approved", rejected: "Rejected",
-  developer: "Developer", tester: "Tester (QA)", designer: "Designer", lead: "Lead", client: "Client", guest: "Client", staff: "Team", manager: "Manager" }
+const names = { new: "New", planning: "Planning", design: "Design", build: "Build", testing: "Testing", launch: "Launch", care: "Care", todo: "To do", doing: "In work", done: "Done", waiting: "Waiting for the customer", approved: "Approved", rejected: "Rejected",
+  developer: "Developer", tester: "Tester (QA)", designer: "Designer", lead: "Lead", client: "Customer", guest: "Customer", staff: "Team", manager: "Admin" }
 const about = { new: "We have your request.", planning: "We write down what the software must do, the time and the price.", design: "We draw the screens and you approve them.", build: "We write the program in small parts.", testing: "We look for mistakes and repair them.", launch: "The software goes online.", care: "We watch it, update it and help you." }
 const word = (key) => t(names[key] || key.replace(/_/g, " "))
 const look = { doing: "info", testing: "warn", done: "ok", waiting: "warn", approved: "ok", rejected: "bad" }
@@ -50,11 +50,11 @@ const outside = (text, url, name) => { const a = make("a", t(text), name); a.hre
 // put: fills a list; the line for an empty list comes after its table.
 const put = (body, rows) => { body.replaceChildren(...rows); const empty = body.closest(".panel").querySelector(":scope > .empty"); if (empty) empty.hidden = rows.length > 0 }
 const options = (select, list, value) => { select.replaceChildren(...list.map(([key, text]) => { const o = make("option", text); o.value = key; return o })); if (value != null) select.value = value }
-const show = (id) => { for (const e of ["lost", "wait", "home", "project"]) if ($(e)) $(e).hidden = e != id; document.querySelector("main").hidden = false }
+const show = (id) => { for (const e of ["lost", "wait", "home", "project", "projects", "customers", "people", "roles"]) if ($(e)) $(e).hidden = e != id; document.querySelector("main").hidden = false }
 
 let view = null, me = null, dash = null
 const here = () => team ? "/" + view.project.id : "/client"
-const boss = () => view.role == "manager"
+const may = (right) => me?.role == "manager" || !!me?.rights?.includes(right)
 
 function draw() {
   const p = view.project, client = view.role == "guest", tasks = view.tasks, count = (s) => tasks.filter((k) => k.state == s).length, at = view.stages.indexOf(p.stage)
@@ -66,7 +66,7 @@ function draw() {
     if (i == at) { tr.className = "now"; tr.setAttribute("aria-current", "step") }
     return tr
   }))
-  $("facts").replaceChildren(...[["Client", p.client], ["What it is about", p.summary], ["Started", time(p.created_at)], ["Note", p.note]].filter((r) => r[1]).flatMap(([name, value]) => [make("dt", t(name)), make("dd", value)]))
+  $("facts").replaceChildren(...[["Customer", p.client], ["What it is about", p.summary], ["Started", time(p.created_at)], ["Note", p.note]].filter((r) => r[1]).flatMap(([name, value]) => [make("dt", t(name)), make("dd", value)]))
   $("links").replaceChildren(...[["Design", p.design], ["Test site", p.preview], ["Finished site", p.live], ["Code", p.repo], ["CI/CD", p.ci]].filter((l) => l[1]).map(([name, url]) => outside(name, url, "button")))
   $("links").hidden = !$("links").children.length
 
@@ -86,7 +86,7 @@ function draw() {
       }
       press(yes, () => answer(true)); press(no, () => answer(false))
       buttons.append(yes, no); e.append(text, buttons)
-    } else if (boss()) {
+    } else if (may("approvals")) {
       const back = make("button", t("Take back"), "link")
       press(back, async () => { try { await api("DELETE", here() + "/approvals/" + a.id) } finally { await load() } })
       e.append(back)
@@ -97,7 +97,7 @@ function draw() {
   // The client sees how many people work, the team sees who.
   put($("workers"), client ? Object.entries(view.workers).map(([job, n]) => row(cell("", word(job)), cell("num", String(n)))) : (view.team || []).map((m) => {
     const tr = row(cell("wrap", m.name), cell("", word(m.job)))
-    if (boss()) { const out = make("button", t("Take out"), "link"); press(out, async () => { await api("PUT", here() + "/team/" + encodeURIComponent(m.user), { job: "" }); await load() }); tr.append(cell("num", out)) }
+    if (may("team")) { const out = make("button", t("Take out"), "link"); press(out, async () => { await api("PUT", here() + "/team/" + encodeURIComponent(m.user), { job: "" }); await load() }); tr.append(cell("num", out)) }
     return tr
   }))
   const who = Object.fromEntries((view.team || []).map((m) => [m.user, m.name]))
@@ -105,7 +105,7 @@ function draw() {
     if (client) return row(cell("wrap", k.title), cell("", badge(k.state)), due(k.due, k.state == "done"))
     const open = make("button", k.title, "link"), state = make("select"), first = cell("wrap", open)
     open.onclick = () => taskForm(k)
-    first.append(make("small", [who[k.user] || t("Nobody yet"), k.hidden ? t("hidden from the client") : ""].filter(Boolean).join(", ")))
+    first.append(make("small", [who[k.user] || t("Nobody yet"), k.hidden ? t("hidden from the customer") : ""].filter(Boolean).join(", ")))
     options(state, states.map((s) => [s, word(s)]), k.state); state.setAttribute("aria-label", t("State"))
     press(state, async () => { try { await api("PUT", here() + "/tasks/" + k.id, { state: state.value }) } finally { await load() } })
     return row(first, cell("", state), due(k.due, k.state == "done"))
@@ -117,16 +117,26 @@ function draw() {
     return e
   }))
   if (team) {
-    $("tools").hidden = $("ask").hidden = $("join").hidden = !boss()
-    if (boss()) $("copy").hidden = !view.project.code
+    $("ask").hidden = client || !may("approvals")
+    $("join").hidden = client || !may("team")
+    $("edit").hidden = !may("projects")
+    $("delete").hidden = me.role != "manager" || !p.closed
+    $("link").hidden = !may("customers")
+    $("copy").hidden = !p.code
+    $("stop").hidden = !linked(p)
+    $("l_state").replaceChildren(linkState(p))
     $("t_add").hidden = $("m_only").hidden = client
   }
   show("project")
 }
 
+// linked: the link of the customer opens the project now.
+const linked = (p) => !p.link_off && (!p.link_until || p.link_until > Date.now())
+const linkState = (p) => p.link_off ? make("span", t("No link"), "badge") : !p.link_until ? make("span", t("Works, no end"), "badge ok") : make("span", t(linked(p) ? "Works until" : "Ended on") + " " + time(p.link_until), "badge " + (linked(p) ? "ok" : "bad"))
+
 async function load() {
   view = await api("GET", team ? "/" + new URLSearchParams(location.search).get("project") : "/client")
-  if (team && boss() && !people) await loadPeople()
+  if (team && may("team") && !people) await loadPeople()
   draw()
 }
 
@@ -138,15 +148,16 @@ press($("write"), async () => {
 $("error").onclick = () => say("")
 
 let people = null
+const roleName = (id) => dash?.roles.find((r) => r.id == id)?.name || word(id)
 async function loadPeople() {
   people = await api("GET", "/people")
-  options($("j_user"), [["", t("Choose a person")], ...people.filter((p) => p.role).map((p) => [p.id, p.name + (p.role == "guest" ? " (" + t("Client") + ")" : "")])])
+  options($("j_user"), [["", t("Choose a person")], ...people.filter((p) => p.role).map((p) => [p.id, p.name + (" (" + roleName(p.role) + ")")])])
 }
 
 let taskForm
 if (team) startTeam()
 else {
-  const open = () => load().catch((error) => { if (error.status == 404) show("lost"); else say(error.message) })
+  const open = () => load().catch((error) => { if (error.status == 404 || error.status == 410) show("lost"); else say(error.message) })
   addEventListener("hashchange", open)
   open()
 }
@@ -161,56 +172,118 @@ function startTeam() {
     dialog.querySelector(".error").textContent = ""
     dialog.showModal()
   }
-  const go = (id) => { history.pushState(null, "", id ? "?project=" + id : location.pathname); route() }
+  const go = (query) => { history.pushState(null, "", location.pathname + (query ? "?" + query : "")); $("nav").parentElement.classList.remove("open"); $("menu").setAttribute("aria-expanded", "false"); return route() }
   const route = async () => {
     say("")
-    try { if (new URLSearchParams(location.search).get("project")) await load(); else await home(); scrollTo(0, 0) } catch (error) { say(error.status == 404 ? "This project is not open for you." : error.message); if (error.status == 404) await home() }
+    const query = new URLSearchParams(location.search), at = query.get("project") ? "projects" : query.get("view") || "home"
+    for (const a of document.querySelectorAll("[data-view]")) if (a.dataset.view == at) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current")
+    try {
+      await start()
+      if (!me.role) apply()
+      else if (query.get("project")) await load()
+      else await (views[at] || home)()
+      scrollTo(0, 0)
+    } catch (error) { say(error.status == 404 ? "This project is not open for you." : error.message); if (error.status == 404 || error.status == 403) home() }
   }
-  const projectLink = (p) => { const b = make("button", p.name, "link"); b.onclick = () => go(p.id); return b }
+  const projectLink = (p) => { const a = make("a", p.name); a.href = "?project=" + p.id; a.onclick = (event) => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return; event.preventDefault(); go("project=" + p.id) }; return a }
+  const stage = (p) => p.closed ? make("span", t("Closed"), "badge") : make("span", word(p.stage), "badge info")
 
-  async function home() {
+  // start: who is here, and what the menu shows.
+  async function start() {
     dash = await api("GET", "/me"); me = dash.me; people = null
-    document.title = t("Dashboard")
-    if (!me.role) {
-      $("w_name").textContent = me.name
-      $("w_sent").hidden = !me.applied_at
-      options($("a_job"), dash.jobs.map((j) => [j, word(j)]), me.job || dash.jobs[0])
-      for (const key of ["name", "skills", "link", "about"]) $("a_" + key).value = me[key]
-      show("wait")
-      return
-    }
-    const byID = Object.fromEntries(dash.projects.map((p) => [p.id, p])), open = dash.projects.filter((p) => !p.closed), late = dash.tasks.filter((k) => k.due && k.due < today()).length, manager = me.role == "manager"
-    strip($("h_cards"), [["Open projects", open.length], ...(me.role == "guest" ? [] : [["My tasks", dash.tasks.length], ["In testing", dash.tasks.filter((k) => k.state == "testing").length], ["Too late", late, late ? "neg" : ""]]), ...(manager ? [["Applications", dash.waiting]] : [])])
-    $("h_mine").hidden = me.role == "guest"
-    put($("h_tasks"), dash.tasks.map((k) => row(cell("wrap", k.title), cell("wrap", byID[k.project] ? projectLink(byID[k.project]) : "—"), cell("", badge(k.state)), due(k.due))))
-    put($("h_projects"), dash.projects.map((p) => row(cell("wrap", projectLink(p)), cell("ph-hide", p.client || "—"), cell("", p.closed ? make("span", t("Closed"), "badge") : make("span", word(p.stage), "badge info")), due(p.due, p.closed))))
-    $("h_new").hidden = me.role != "staff"
-    put($("h_incoming"), dash.incoming.map((p) => row(cell("wrap", p.name), cell("wrap", p.summary || "—"), due(p.due))))
-    $("add").hidden = $("h_people").hidden = !manager
-    if (manager) {
-      await loadPeople()
-      put($("p_rows"), people.map((p) => {
-        const role = make("select"), who = cell("", p.name), as = cell("", p.applied_at ? word(p.job) : "—"), skills = cell("wrap about", p.skills || "—")
-        who.append(make("small", p.email))
-        if (p.applied_at) as.append(make("small", time(p.applied_at)))
-        if (p.about) skills.append(make("small", p.about))
-        if (p.link) skills.append(outside("Open the link", p.link))
-        options(role, [["", t("No access")], ["guest", word("guest")], ["staff", word("staff")], ["manager", word("manager")]], p.role); role.setAttribute("aria-label", t("Role"))
-        press(role, async () => { try { await api("PUT", "/people/" + encodeURIComponent(p.id), { role: role.value }) } finally { await home() } })
-        return row(who, as, skills, cell("", p.id == me.id ? word(p.role) : role))
-      }))
-    }
+    const manager = me.role == "manager"
+    $("who").textContent = me.name + (me.role ? ", " + roleName(me.role) : "")
+    $("nav").hidden = !me.role
+    for (const e of document.querySelectorAll("[data-boss]")) e.hidden = !manager
+    document.querySelector("[data-view=customers]").hidden = !may("customers")
+    for (const e of document.querySelectorAll("[data-add]")) e.hidden = !may("projects")
+    $("n_people").hidden = !dash.waiting; $("n_people").textContent = dash.waiting
     options($("j_job"), dash.jobs.map((j) => [j, word(j)]))
     options($("d_project").querySelector("[name=stage]"), dash.stages.map((s) => [s, word(s)]))
+  }
+
+  function apply() {
+    document.title = t("Dashboard")
+    $("w_name").textContent = me.name
+    $("w_sent").hidden = !me.applied_at
+    options($("a_job"), dash.jobs.map((j) => [j, word(j)]), me.job || dash.jobs[0])
+    for (const key of ["name", "skills", "link", "about"]) $("a_" + key).value = me[key]
+    show("wait")
+  }
+
+  function home() {
+    document.title = t("Dashboard")
+    const byID = Object.fromEntries(dash.projects.map((p) => [p.id, p])), open = dash.projects.filter((p) => !p.closed), late = dash.tasks.filter((k) => k.due && k.due < today()).length
+    strip($("h_cards"), [["Open projects", open.length], ...(me.role == "guest" ? [] : [["My tasks", dash.tasks.length], ["In testing", dash.tasks.filter((k) => k.state == "testing").length], ["Too late", late, late ? "neg" : ""]]), ...(me.role == "manager" ? [["Applications", dash.waiting]] : [])])
+    $("h_mine").hidden = me.role == "guest"
+    put($("h_tasks"), dash.tasks.map((k) => row(cell("wrap", k.title), cell("wrap", byID[k.project] ? projectLink(byID[k.project]) : "—"), cell("", badge(k.state)), due(k.due))))
+    put($("h_projects"), open.map((p) => row(cell("wrap", projectLink(p)), cell("ph-hide", p.client || "—"), cell("", stage(p)), due(p.due))))
+    $("h_new").hidden = me.role == "guest" || may("all")
+    put($("h_incoming"), dash.incoming.map((p) => row(cell("wrap", p.name), cell("wrap", p.summary || "—"), due(p.due))))
     show("home")
   }
+
+  let tab = "open"
+  function projects() {
+    document.title = t("Projects")
+    const text = $("find").value.trim().toLowerCase(), found = dash.projects.filter((p) => (p.name + " " + p.client).toLowerCase().includes(text)), lists = { open: found.filter((p) => !p.closed), closed: found.filter((p) => p.closed), all: found }
+    for (const b of $("tabs").children) { b.className = b.dataset.tab == tab ? "on" : ""; b.setAttribute("aria-pressed", b.dataset.tab == tab); b.querySelector("i").textContent = lists[b.dataset.tab].length }
+    const links = may("customers")
+    $("p_link").hidden = !links
+    put($("all_projects"), lists[tab].map((p) => { const last = cell("ph-hide", linkState(p)); last.hidden = !links; return row(cell("wrap", projectLink(p)), cell("ph-hide", p.client || "—"), cell("", stage(p)), last, due(p.due, p.closed)) }))
+    show("projects")
+  }
+  $("find").placeholder = t("Search")
+  $("find").oninput = projects
+  for (const b of $("tabs").children) b.onclick = () => { tab = b.dataset.tab; projects() }
+
+  let customers = []
+  async function customerList() {
+    document.title = t("Customers")
+    customers = await api("GET", "/customers")
+    put($("c_rows"), customers.map((c) => {
+      const open = make("button", c.name, "link"), name = cell("wrap", open), last = cell("num")
+      open.onclick = () => customerForm(c)
+      if (c.company) name.append(make("small", c.company))
+      if (may("projects")) { const add = make("button", t("New project"), "link"); add.onclick = () => projectForm({ customer: c.id }); last.append(add) }
+      return row(name, cell("", c.email || "—"), cell("ph-hide", c.phone || "—"), cell("num", String(c.open)), cell("num ph-hide", String(c.projects)), last)
+    }))
+    show("customers")
+  }
+
+  async function peopleList() {
+    document.title = t("People")
+    await loadPeople()
+    const list = [["", t("No access")], ...(dash.guests ? [["guest", word("guest")]] : []), ["staff", t("Team, no more rights")], ...dash.roles.map((r) => [r.id, r.name]), ["manager", word("manager")]]
+    put($("p_rows"), people.map((p) => {
+      const role = make("select"), who = cell("", p.name), as = cell("", p.applied_at ? word(p.job) : "—"), skills = cell("wrap about", p.skills || "—")
+      who.append(make("small", p.email))
+      if (p.applied_at) as.append(make("small", time(p.applied_at)))
+      if (p.about) skills.append(make("small", p.about))
+      if (p.link) skills.append(outside("Open the link", p.link))
+      options(role, list, p.role); role.setAttribute("aria-label", t("Role"))
+      press(role, async () => { try { await api("PUT", "/people/" + encodeURIComponent(p.id), { role: role.value }) } finally { await route() } })
+      return row(who, as, skills, cell("", p.id == me.id ? roleName(p.role) : role))
+    }))
+    show("people")
+  }
+
+  const rights = { all: "See all projects", projects: "Make and change projects", team: "Put people into projects", customers: "Customers and their links", approvals: "Ask for approval", tasks: "Delete tasks" }
+  function roleList() {
+    document.title = t("Roles")
+    $("r_head").replaceChildren(make("th", t("Role")), ...Object.values(rights).map((text) => make("th", t(text))))
+    const line = (name, has) => row(cell("wrap", name), ...Object.keys(rights).map((key) => cell(has(key) ? "yes" : "muted", has(key) ? t("yes") : "—")))
+    put($("r_rows"), [line(word("manager"), () => true), ...dash.roles.map((r) => { const open = make("button", r.name, "link"); open.onclick = () => roleForm(r); return line(open, (key) => r.rights.includes(key)) }), line(word("staff"), () => false)])
+    show("roles")
+  }
+  const views = { home, projects, customers: customerList, people: peopleList, roles: roleList }
 
   taskForm = (k) => {
     const form = $("d_task")
     options(form.querySelector("[name=user]"), [["", t("Nobody yet")], ...(view.team || []).filter((m) => m.job != "client").map((m) => [m.user, m.name + ", " + word(m.job)])])
     fill(form, { text: "", user: "", hidden: false, ...k }, k.id ? "Change task" : "New task")
     form.dataset.id = k.id || ""
-    $("t_delete").hidden = !k.id || !boss()
+    $("t_delete").hidden = !k.id || !may("tasks")
   }
   options($("d_task").querySelector("[name=state]"), states.map((s) => [s, word(s)]))
   $("t_add").onclick = () => taskForm({ state: "todo" })
@@ -222,27 +295,61 @@ function startTeam() {
   press($("t_delete"), async () => { if (confirm(t("Delete this task?"))) { await api("DELETE", here() + "/tasks/" + $("d_task").dataset.id); $("d_task").close(); await load() } })
 
   let changing = ""
-  $("add").onclick = () => { changing = ""; fill($("d_project"), {}, "New project") }
-  $("edit").onclick = async () => { changing = view.project.id; options($("d_project").querySelector("[name=stage]"), view.stages.map((s) => [s, word(s)])); fill($("d_project"), view.project, "Change project") }
+  const projectForm = async (p) => {
+    changing = p.id || ""
+    customers = await api("GET", "/customers")
+    customerOptions(p.customer || "", p.client)
+    $("c_quick").hidden = !may("customers")
+    fill($("d_project"), p, changing ? "Change project" : "New project")
+    $("d_project").querySelector("[name=customer]").value = p.customer || ""
+  }
+  const customerOptions = (value, old) => options($("d_project").querySelector("[name=customer]"), [["", old && !value ? old + " (" + t("not in the list") + ")" : t("No customer")], ...customers.map((c) => [c.id, c.name + (c.company ? ", " + c.company : "")])], value)
+  for (const b of document.querySelectorAll("[data-add]")) press(b, () => projectForm({}))
+  press($("edit"), () => projectForm(view.project))
   press($("d_project").querySelector("form"), async () => {
     const values = fields($("d_project").querySelector("form"))
+    const before = changing && view.project.customer
+    if (before && before != values.customer && !confirm(t("Another customer: the link from before stops working. Go on?"))) return
     const p = await api(changing ? "PUT" : "POST", changing ? "/" + changing : "", values)
     $("d_project").close()
-    if (changing) await load(); else go(p.id)
+    if (changing) await load(); else await go("project=" + p.id)
   })
+  press($("delete"), async () => { if (confirm(t("Delete this project with its tasks, approvals and messages? It cannot come back."))) { await api("DELETE", here()); await go("view=projects") } })
+
+  const customerForm = (c) => { fill($("d_customer"), { ...c }, c.id ? "Change customer" : "New customer"); $("d_customer").dataset.id = c.id || ""; $("c_delete").hidden = !c.id }
+  $("c_add").onclick = $("c_quick").onclick = () => customerForm({})
+  press($("d_customer").querySelector("form"), async () => {
+    const id = $("d_customer").dataset.id, c = await api(id ? "PUT" : "POST", "/customers" + (id ? "/" + id : ""), fields($("d_customer").querySelector("form")))
+    $("d_customer").close()
+    if ($("d_project").open) { customers = await api("GET", "/customers"); customerOptions(c.id) } else await customerList()
+  })
+  press($("c_delete"), async () => { if (confirm(t("Remove this customer? Closed projects keep the name, their links stop working."))) { await api("DELETE", "/customers/" + $("d_customer").dataset.id); $("d_customer").close(); await customerList() } })
+
+  for (const [key, text] of Object.entries(rights)) { const label = make("label", null, "check"), box = make("input"); box.type = "checkbox"; box.name = key; label.append(box, make("span", t(text))); $("r_rights").append(label) }
+  const roleForm = (r) => { fill($("d_role"), { name: r.name, ...Object.fromEntries((r.rights || []).map((key) => [key, true])) }, r.id ? "Change role" : "New role"); $("d_role").dataset.id = r.id || ""; $("r_delete").hidden = !r.id }
+  $("r_add").onclick = () => roleForm({})
+  press($("d_role").querySelector("form"), async () => {
+    const id = $("d_role").dataset.id, values = fields($("d_role").querySelector("form"))
+    await api(id ? "PUT" : "POST", "/roles" + (id ? "/" + id : ""), { name: values.name, rights: Object.keys(rights).filter((key) => values[key]) })
+    $("d_role").close(); await route()
+  })
+  press($("r_delete"), async () => { if (confirm(t("Delete this role?"))) { await api("DELETE", "/roles/" + $("d_role").dataset.id); $("d_role").close(); await route() } })
+
   $("ask").onclick = () => fill($("d_ask"), {})
   press($("d_ask").querySelector("form"), async () => { await api("POST", here() + "/approvals", fields($("d_ask").querySelector("form"))); $("d_ask").close(); await load() })
   press($("join"), async () => { await api("PUT", here() + "/team/" + encodeURIComponent($("j_user").value), { job: $("j_job").value }); await load() })
   const copy = async () => {
     const url = location.origin + S.client + "#" + view.project.code
-    try { await navigator.clipboard.writeText(url); $("copy").textContent = t("Copied"); setTimeout(() => { $("copy").textContent = t("Copy the link for the client") }, 2000) } catch { prompt(t("Copy the link for the client"), url) }
+    try { await navigator.clipboard.writeText(url); $("copy").textContent = t("Copied"); setTimeout(() => { $("copy").textContent = t("Copy the link") }, 2000) } catch { prompt(t("Copy the link"), url) }
   }
   press($("copy"), copy)
-  press($("renew"), async () => { if (confirm(t("Make a new link? The old one stops working."))) { view.project.code = (await api("POST", here() + "/code")).code; $("copy").hidden = false; await copy() } })
-  press($("apply"), async () => { await api("POST", "/apply", Object.fromEntries(["name", "job", "skills", "link", "about"].map((k) => [k, $("a_" + k).value]))); await home() })
-  $("start").onclick = (event) => { event.preventDefault(); go("") }
+  options($("l_days"), [["7", t("7 days")], ["30", t("30 days")], ["90", t("90 days")], ["0", t("without an end")]], "30")
+  press($("renew"), async () => { if (!linked(view.project) || confirm(t("Make a new link? The old one stops working."))) { await api("POST", here() + "/code", { days: +$("l_days").value }); await load(); if (view.project.code) await copy() } })
+  press($("stop"), async () => { if (confirm(t("Remove the link? The customer cannot open the project any more."))) { await api("DELETE", here() + "/code"); await load() } })
+  press($("apply"), async () => { await api("POST", "/apply", Object.fromEntries(["name", "job", "skills", "link", "about"].map((k) => [k, $("a_" + k).value]))); await route() })
+  for (const a of document.querySelectorAll("[data-view]")) a.onclick = (event) => { if (event.ctrlKey || event.metaKey || event.shiftKey) return; event.preventDefault(); go(a.dataset.view == "home" ? "" : "view=" + a.dataset.view) }
+  $("menu").onclick = () => $("menu").setAttribute("aria-expanded", $("nav").parentElement.classList.toggle("open"))
   for (const b of document.querySelectorAll(".close")) b.onclick = () => b.closest("dialog").close()
   addEventListener("popstate", route)
-  // The dashboard first: it fills the lists of jobs and stages.
-  api("GET", "/me").then((d) => { dash = d; me = d.me; options($("j_job"), d.jobs.map((j) => [j, word(j)])); return route() }).catch((error) => say(error.message))
+  route()
 }

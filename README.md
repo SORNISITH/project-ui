@@ -1,8 +1,8 @@
 # project-ui: Pages for project-api
 
-One page for the client with stage, approvals, tasks and messages, and one for the team with projects, tasks, people and applications. An account without a role sees how to contact the team and a form to apply for a job.
+One page for the customer with stage, approvals, tasks and messages. The page of the team has a left menu: dashboard, projects, customers, people and roles. An account without a role sees how to contact the team and a form to apply for a job.
 
-![Project of a client](screenshot.png)
+![Project with its customer link](screenshot.png)
 
 ## Configuration
 
@@ -20,7 +20,9 @@ projectapi.Config{UI: projectui.New(projectui.Config{Title: "Sok Studio"})}
 | `Home` | `string` | `"/"`, link of the title |
 | `Contact` | `string` | `"/contact"`, for people without a role |
 | `LoginURL` | `string` | `"/login"` |
+| `SignedIn` | `func(c *gin.Context) bool` | none, the page asks the API; with it the server sends people without a login straight to `LoginURL` |
 | `LogoutURL` | `string` | none; `"/api/logout"` shows "Sign out" |
+| `Links` | `[]Link` | none; `{{Name: "Messages", URL: "/admin/messages"}}`: your pages in the left menu, for managers |
 | `Theme` | `string` | `"auto"`, `"light"`, `"dark"` |
 | `Scale` | `float64` | `1` |
 | `CSS` | `string` | none |
@@ -56,7 +58,7 @@ projectui.Config{CSS: themeui.Dracula.CSS()}  // only this one
 | Method | Path | Returns |
 | --- | --- | --- |
 | `GET` | `/client#code` | project of a client; the code is not sent in the address, so it is not in the log |
-| `GET` | `/team` `/team?project=id` | dashboard and project of the team; needs a login |
+| `GET` | `/team` `/team?project=id` `/team?view=projects` | dashboard, project, lists; views: `projects`, `customers`, `people`, `roles`; needs a login |
 | `GET` | `/team/web/project.css` `/team/web/project.js` | style and script |
 
 ## Limits
