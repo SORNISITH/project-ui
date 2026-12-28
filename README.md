@@ -39,7 +39,7 @@ projectui.Config{
 // own stages in projectapi.Config{Stages}: "code_review" is shown as "code review"
 ```
 
-- With `layout-ui`: `dashboard-numbers`, `dashboard-tasks`, `dashboard-projects`, `dashboard-incoming` move inside `dashboard`.
+- With `layout-ui`: `dashboard-numbers`, `dashboard-tasks`, `dashboard-projects`, `dashboard-incoming` move and change width in `/team`.
 
 ## Theme
 
