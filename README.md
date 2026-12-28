@@ -39,6 +39,8 @@ projectui.Config{
 // own stages in projectapi.Config{Stages}: "code_review" is shown as "code review"
 ```
 
+- With `layout-ui`: `dashboard-numbers`, `dashboard-tasks`, `dashboard-projects`, `dashboard-incoming` move inside `dashboard`.
+
 ## Theme
 
 Colors, font, gap, corners, borders and shadows come from [theme-ui](https://github.com/SORNISITH/theme-ui). Without it: the default look, light or dark.

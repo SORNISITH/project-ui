@@ -42,10 +42,10 @@
 </section>
 <section part="dashboard" id="home" hidden>
   <div class="toolbar"><h1 data-t>Dashboard</h1></div>
-  <div class="cards" id="h_cards"></div>
-  <section class="panel" id="h_mine"><h2 class="ph" data-t>My tasks</h2><div class="pb"><table><thead><tr><th data-t>Task</th><th data-t>Project</th><th data-t>State</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_tasks"></tbody></table></div><p class="empty" hidden data-t>No open tasks for you.</p></section>
-  <section class="panel"><h2 class="ph" data-t>Open projects</h2><div class="pb"><table><thead><tr><th data-t>Project</th><th class="ph-hide" data-t>Customer</th><th data-t>Stage</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_projects"></tbody></table></div><p class="empty" hidden data-t>No projects yet.</p></section>
-  <section class="panel" id="h_new" hidden><h2 class="ph" data-t>Incoming projects</h2><div class="pb"><table><thead><tr><th data-t>Project</th><th data-t>What it is about</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_incoming"></tbody></table></div><p class="empty" hidden data-t>Nothing new.</p></section>
+  <div part="dashboard-numbers" class="cards" id="h_cards"></div>
+  <section part="dashboard-tasks" class="panel" id="h_mine"><h2 class="ph" data-t>My tasks</h2><div class="pb"><table><thead><tr><th data-t>Task</th><th data-t>Project</th><th data-t>State</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_tasks"></tbody></table></div><p class="empty" hidden data-t>No open tasks for you.</p></section>
+  <section part="dashboard-projects" class="panel"><h2 class="ph" data-t>Open projects</h2><div class="pb"><table><thead><tr><th data-t>Project</th><th class="ph-hide" data-t>Customer</th><th data-t>Stage</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_projects"></tbody></table></div><p class="empty" hidden data-t>No projects yet.</p></section>
+  <section part="dashboard-incoming" class="panel" id="h_new" hidden><h2 class="ph" data-t>Incoming projects</h2><div class="pb"><table><thead><tr><th data-t>Project</th><th data-t>What it is about</th><th class="num" data-t>Due</th></tr></thead><tbody id="h_incoming"></tbody></table></div><p class="empty" hidden data-t>Nothing new.</p></section>
 </section>
 <section part="projects" id="projects" hidden>
   <div class="toolbar"><h1 data-t>Projects</h1><div class="row"><input id="find" type="search" autocomplete="off" aria-label="Search"><button type="button" class="primary" data-add hidden data-t>New project</button></div></div>

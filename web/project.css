@@ -43,3 +43,4 @@ fieldset{border:1px solid var(--line);padding:.8rem .95rem;margin:0;display:grid
 .say{padding:.65rem .95rem;border-bottom:1px solid var(--line2);white-space:pre-line;overflow-wrap:anywhere}.say small{display:block;color:var(--muted)}.say.client{border-left:4px solid var(--primary)}.say.internal{border-left:4px solid var(--amber);background:var(--warn)}#says{max-height:36rem;overflow-y:auto}
 .links{display:flex;flex-wrap:wrap;gap:.6rem}.check{display:flex;align-items:center;gap:.4rem}.check input{width:auto}.check span{margin:0;color:var(--text)}td select{max-width:11rem}td.about{white-space:pre-line}
 @media(max-width:760px){.card:first-child{grid-column:1/-1}.card{grid-column:span 3}.card:last-child:nth-child(even){grid-column:1/-1}td.wrap{min-width:9rem}}
+#home:not([hidden]){display:flex;flex-direction:column}
