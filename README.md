@@ -21,8 +21,10 @@ projectapi.Config{UI: projectui.New(projectui.Config{Title: "Sok Studio"})}
 | `Contact` | `string` | `"/contact"`, for people without a role |
 | `LoginURL` | `string` | `"/login"` |
 | `SignedIn` | `func(c *gin.Context) bool` | none, the page asks the API; with it the server sends people without a login straight to `LoginURL` |
+| `AccountURL` | `string` | none; `"/account"`: an icon in the left menu, the page of the own account opens beside the menu |
 | `LogoutURL` | `string` | none; `"/api/logout"` shows "Sign out" |
-| `Links` | `[]Link` | none; `{{Name: "Messages", URL: "/admin/messages"}}`: your pages in the left menu, for managers |
+| `Links` | `[]Link` | none; `{{Name: "Messages", URL: "/admin/messages"}}`: your pages in the left menu, for managers; pages of your app open beside the menu, `/team?view=/admin/messages`; they load when the mouse is over a link (only `GET`), and the old page stays until the new one is ready |
+| `Counts` | `string` | none; `"/admin/counts"`: your route, answers `{"/admin/messages": "2 open"}`, a card for each of `Links` on the dashboard |
 | `Theme` | `string` | `"auto"`, `"light"`, `"dark"` |
 | `Scale` | `float64` | `1` |
 | `CSS` | `string` | none |
@@ -39,7 +41,7 @@ projectui.Config{
 // own stages in projectapi.Config{Stages}: "code_review" is shown as "code review"
 ```
 
-- With `layout-ui`: `dashboard-numbers`, `dashboard-tasks`, `dashboard-projects`, `dashboard-incoming` move and change width in `/team`.
+- With `layout-ui`: `dashboard-numbers`, `dashboard-pages`, `dashboard-tasks`, `dashboard-projects`, `dashboard-incoming` move and change width in `/team`.
 
 ## Theme
 
@@ -61,8 +63,12 @@ projectui.Config{CSS: themeui.Dracula.CSS()}  // only this one
 | --- | --- | --- |
 | `GET` | `/client#code` | project of a client; the code is not sent in the address, so it is not in the log |
 | `GET` | `/team` `/team?project=id` `/team?view=projects` | dashboard, project, lists; views: `projects`, `customers`, `people`, `roles`; needs a login |
-| `GET` | `/team/web/project.css` `/team/web/project.js` | style and script |
+| `GET` | `/team/web/project.css` `/team/web/project.js` | style and script; the style is in the page too, so nothing shows without it |
 
 ## Limits
 
 - The pages show new data after a reload.
+- Project, tabs, `&tab=chat` in the address: `overview` (stages, numbers, links, approvals, about), `now` (work of now, log), `tasks` (own or all, people with their numbers), `customer` (the secret link: copy, new, remove; needs `customers`), `chat` (team chat, messages with the customer). The customer does not see chat, names, numbers of people and log.
+- Numbers of people: everybody sees their own, `team` sees all. New messages come every 15 seconds.
+- People: click the roles of a person to choose one or more; each role shows what it is responsible for.
+- "View as" in the left menu: an admin sees the panel like another role, with their own projects; nothing is saved, and it ends with the tab.
