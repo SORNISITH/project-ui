@@ -1,5 +1,7 @@
 # project-ui: Pages for project-api
 
+**[Example](https://sornisith.github.io/example/project-ui)**
+
 One page for the customer with stage, approvals, tasks and messages. The page of the team has a left menu: dashboard, projects, customers, people and roles. An account without a role sees how to contact the team and a form to apply for a job.
 
 ![Project with its customer link](screenshot.png)
